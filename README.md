@@ -130,13 +130,13 @@ The minimum versions are:
 
 | Distribution | Required version |
 | --- | --- |
-| pg-configurator | `>=0.11.1,<1` |
+| pg-configurator | `>=0.12.0,<1` |
 | pg-converter | `>=2.0b2,<3` |
 | pg-diag | `>=0.19.1,<1` |
-| pg-logical-repl | `>=0.2.0,<0.3` |
+| pg-logical-repl | `>=0.4.1,<0.5` |
 | pg-maker | `>=0.6.0,<1` |
 | pg-perf-bench | `>=0.7.4,<1` |
-| pg-stand | `>=0.3.0,<1` |
+| pg-stand | `>=0.3.3,<1` |
 | pg-workload | `>=0.6.1,<1` |
 
 The wheel and source distribution include the README, changelog, public guides
@@ -193,6 +193,12 @@ example as `experiment.yaml` in their parent directory. Its CPU/RAM values match
 the bundled PG18 single-node profile (1 CPU, 1 GiB). When changing stand resources
 or the PostgreSQL major, update the configurator inputs to match. This is a small
 laboratory example; the workload guard checks the host's available resources.
+
+For PostgreSQL 19, set the stand and configurator version to 19. To start
+a stand without diagnostics or benchmarking, set both
+`spec.phases.workload_diagnostics` and `spec.phases.benchmark` to `false`.
+Those phases require releases of pg-diag and pg-perf-bench that support the
+selected server major.
 
 ```yaml
 api_version: pg_play/v1
@@ -702,7 +708,7 @@ Reviewed `pg_converter` runs are a separate durable workflow and are not
 silently injected into every experiment manifest. Optional `spec.maker` adds a
 build/runtime-image phase. Logical migration uses a separate migration YAML and
 `pg_play/logical-experiment-v1` scenario, with its own worker and recovery model.
-It currently supports same-major PostgreSQL 15–18 migrations in a restricted
+It currently supports same-major PostgreSQL 15–19 migrations in a restricted
 laboratory profile, not cross-major upgrade qualification.
 
 Independent experiments can select different `spec.stand.project` directories.

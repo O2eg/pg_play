@@ -281,6 +281,22 @@ def test_plan_includes_reviewed_benchmark_for_pg_stand(tmp_path: Path) -> None:
     assert call.arguments[call.arguments.index("--system-metrics-interval") + 1] == "5.0"
 
 
+def test_stand_only_plan_does_not_require_diagnostic_compatibility(tmp_path: Path) -> None:
+    manifest = _manifest(tmp_path)
+    document = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+    document["spec"]["phases"] = {"benchmark": False, "workload_diagnostics": False}
+    manifest.write_text(yaml.safe_dump(document), encoding="utf-8")
+    runner = FakeRunner()
+    service = PgPlayService(runner=runner)  # type: ignore[arg-type]
+
+    assert service.validate_experiment(manifest)["valid"]
+    plan = service.plan_experiment(manifest)
+
+    assert plan["diagnostics"] is None and plan["benchmark"] is None
+    assert "pg_diag" not in plan["components"]
+    assert not any(call.component == "pg_diag" for call in runner.invocations)
+
+
 def test_plan_passes_bundled_benchmark_profile_without_manual_commands(tmp_path: Path) -> None:
     runner = FakeRunner()
     PgPlayService(runner=runner).plan_experiment(  # type: ignore[arg-type]

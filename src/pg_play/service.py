@@ -880,30 +880,32 @@ class PgPlayService:
             ),
             {"succeeded"},
         )
-        diagnostic_validation = self._require(
-            self._invoke(
-                "pg_diag",
-                ("validate",),
-                request_id=f"{manifest.experiment_id}-validate-diag-content",
-            ),
-            {"succeeded"},
-        )
-        diagnostic_plan = self._require(
-            self._invoke(
-                "pg_diag",
-                (
-                    "explain-plan",
-                    "--pg-version",
-                    str(base_config.postgres.version * 10_000),
-                    "--run-mode",
-                    manifest.diagnostics.mode,
-                    "--collection-mode",
-                    manifest.diagnostics.collection_mode,
+        diagnostic_validation = diagnostic_plan = None
+        if manifest.phases.workload_diagnostics:
+            diagnostic_validation = self._require(
+                self._invoke(
+                    "pg_diag",
+                    ("validate",),
+                    request_id=f"{manifest.experiment_id}-validate-diag-content",
                 ),
-                request_id=f"{manifest.experiment_id}-validate-diag-plan",
-            ),
-            {"succeeded"},
-        )
+                {"succeeded"},
+            )
+            diagnostic_plan = self._require(
+                self._invoke(
+                    "pg_diag",
+                    (
+                        "explain-plan",
+                        "--pg-version",
+                        str(base_config.postgres.version * 10_000),
+                        "--run-mode",
+                        manifest.diagnostics.mode,
+                        "--collection-mode",
+                        manifest.diagnostics.collection_mode,
+                    ),
+                    request_id=f"{manifest.experiment_id}-validate-diag-plan",
+                ),
+                {"succeeded"},
+            )
         benchmark_validation = self._require(
             self._invoke(
                 "pg_perf_bench",
@@ -1052,22 +1054,24 @@ class PgPlayService:
             ),
             {"planned"},
         )
-        diagnostic_plan = self._require(
-            self._invoke(
-                "pg_diag",
-                (
-                    "explain-plan",
-                    "--pg-version",
-                    str(resolved_config.postgres.version * 10_000),
-                    "--run-mode",
-                    manifest.diagnostics.mode,
-                    "--collection-mode",
-                    manifest.diagnostics.collection_mode,
+        diagnostic_plan = None
+        if manifest.phases.workload_diagnostics:
+            diagnostic_plan = self._require(
+                self._invoke(
+                    "pg_diag",
+                    (
+                        "explain-plan",
+                        "--pg-version",
+                        str(resolved_config.postgres.version * 10_000),
+                        "--run-mode",
+                        manifest.diagnostics.mode,
+                        "--collection-mode",
+                        manifest.diagnostics.collection_mode,
+                    ),
+                    request_id=f"{manifest.experiment_id}-plan-diag",
                 ),
-                request_id=f"{manifest.experiment_id}-plan-diag",
-            ),
-            {"succeeded"},
-        )
+                {"succeeded"},
+            )
         benchmark_validation = self._require(
             self._invoke(
                 "pg_perf_bench",
@@ -1112,7 +1116,7 @@ class PgPlayService:
                     prepare_plan,
                     install_plan,
                     scheduler_plan,
-                    diagnostic_plan,
+                    *((diagnostic_plan,) if diagnostic_plan else ()),
                     benchmark_validation,
                     *((benchmark_plan,) if benchmark_plan else ()),
                 )
@@ -1124,6 +1128,12 @@ class PgPlayService:
                 "pg_stand retains ownership of topology, TLS, fixed logging, and preload "
                 "parameters listed in configuration.stand_managed_parameters"
             )
+        diagnostics = diagnostic_plan["result"] if diagnostic_plan else None
+        if diagnostics is not None and manifest.diagnostics.log_depth_time_min is not None:
+            diagnostics = {
+                **diagnostics,
+                "log_depth_time_min": manifest.diagnostics.log_depth_time_min,
+            }
         stable_plan = {
             "schema_version": "pg_play/plan-v1",
             "experiment_id": manifest.experiment_id,
@@ -1132,7 +1142,7 @@ class PgPlayService:
                 "pg_configurator": config_envelope["component_version"],
                 "pg_stand": stand_envelope["component_version"],
                 "pg_workload": workload_versions.pop(),
-                "pg_diag": diagnostic_plan["component_version"],
+                **({"pg_diag": diagnostic_plan["component_version"]} if diagnostic_plan else {}),
                 "pg_perf_bench": benchmark_validation["component_version"],
             },
             "configuration": {
@@ -1155,14 +1165,7 @@ class PgPlayService:
                 "install": self._compact_workload_plan(install_plan["result"]),
                 "scheduler": self._compact_workload_plan(scheduler_plan["result"]),
             },
-            "diagnostics": (
-                {
-                    **diagnostic_plan["result"],
-                    "log_depth_time_min": manifest.diagnostics.log_depth_time_min,
-                }
-                if manifest.diagnostics.log_depth_time_min is not None
-                else diagnostic_plan["result"]
-            ),
+            "diagnostics": diagnostics,
             "benchmark": benchmark_plan["result"] if benchmark_plan is not None else None,
             "warnings": warnings,
         }

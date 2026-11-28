@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2 — 2026-11-28
+
+- Support PostgreSQL 19 experiments with pg-stand 0.3.3 and pg-configurator 0.12.0.
+  Treat diagnostics as optional when the experiment disables that phase.
+- Use pg-logical-repl 0.4.1 for same-major and forward PostgreSQL 15–19 migrations.
+
 ## 0.6.0 — 2026-11-11
 
 - Require Python 3.11+ and install all eight component distributions by default,

@@ -582,8 +582,6 @@ def load_manifest(path: str | Path) -> ExperimentManifest:
     )
     if phases.benchmark and benchmark is None:
         raise ManifestError("spec.phases.benchmark requires spec.benchmark")
-    if not phases.benchmark and not phases.workload_diagnostics:
-        raise ManifestError("spec.phases must enable benchmark or workload_diagnostics")
     if phases.recreate_workload_database and not phases.workload_diagnostics:
         raise ManifestError("spec.phases.recreate_workload_database requires workload_diagnostics")
 

@@ -41,14 +41,14 @@ def test_distribution_metadata_requires_every_orchestrated_component() -> None:
         "pg-logical-repl",
     } <= package_names
     minimum_versions = {
-        "pg-configurator": ">=0.11.1",
+        "pg-configurator": ">=0.12.0",
         "pg-converter": ">=2.0b2",
-        "pg-diag": ">=0.19.1",
-        "pg-logical-repl": ">=0.2.0",
+        "pg-diag": ">=0.19.2",
+        "pg-logical-repl": ">=0.4.1",
         "pg-maker": ">=0.6.0",
         "pg-perf-bench": ">=0.7.4",
-        "pg-stand": ">=0.3.0",
-        "pg-workload": ">=0.6.1",
+        "pg-stand": ">=0.3.3",
+        "pg-workload": ">=0.6.2",
     }
     for package_name, minimum in minimum_versions.items():
         requirement = next(
